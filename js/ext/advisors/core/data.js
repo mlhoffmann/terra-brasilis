@@ -13,7 +13,13 @@ const COUNTY_LENS = {
   bachelors: "bachelors", literacy: "literacy", sewer: "sewer", water: "water",
   forest: "forest", forest_loss: "forest_loss", crop: "farmland", pasture: "farmland", developed: "developed",
   evangelical: "evangelical", faith_tradition: "faith_tradition", disasters: "disasters",
+  life_expectancy: "life_expectancy", infant_mortality: "infant_mortality", doctors_per_1k: "doctors", nurses_per_1k: "nurses",
+  beds_per_1k: "beds", prenatal7: "prenatal", teen_mothers: "teen_mothers",
+  cesarean: "cesarean", low_birth_weight: "low_birth_weight", icu_beds_per_100k: "icu_beds", homicide_rate: "homicides", traffic_death_rate: "traffic_deaths",
 };
+const HEALTH_KEYS = ["life_expectancy", "infant_mortality", "doctors", "doctors_per_1k", "nurses_per_1k", "beds_per_1k", "beds_sus_share",
+  "prenatal7", "teen_mothers", "births", "cesarean", "low_birth_weight", "icu_beds_per_100k"];
+const VIOLENCE_KEYS = ["homicide_rate", "traffic_death_rate", "external_death_rate"];
 // County measures we can roll up to states and cities as population-weighted means.
 const ROLLUP = ["density", "median_age", "indigenous", "quilombola", "catholic", "evangelical", "no_religion"];
 // Rolled-up means that only approximate the area's true value (a median, a mean of rates or of an index).
@@ -87,6 +93,22 @@ export function buildData(app) {
     F("higher_ed", "Ensino superior", "pct", { unit: "adultos de 25+ com superior completo", higher_is: "good", source: src, group: "Conhecimento", description: `Pessoas de 25 anos ou mais com ensino superior completo (Censo 2022). ${mean}`, lens: "bachelors" }),
     F("sewer", "Esgoto por rede", "pct", { unit: "moradores", higher_is: "good", source: src, group: "Dia a dia", description: `Moradores em domicílios ligados à rede de esgoto (Censo 2022). ${mean}`, lens: "sewer" }),
     F("water_supply", "Água por rede", "pct", { unit: "moradores", higher_is: "good", source: src, group: "Dia a dia", description: `Moradores em domicílios ligados à rede geral de água (Censo 2022). ${mean}`, lens: "water" }),
+    // Saúde (DATASUS e Atlas do Desenvolvimento Humano): as mesmas contas de pipeline/economia.py indicadores_saude().
+    F("life_expectancy", "Expectativa de vida", "years", { unit: "anos, 2010", higher_is: "good", source: "atlas_idhm", group: "Saúde", description: `Esperança de vida ao nascer em 2010 (Atlas do Desenvolvimento Humano). ${mean}`, lens: "life_expectancy" }),
+    F("infant_mortality", "Mortalidade infantil", "float", { unit: "óbitos por mil nascidos vivos", higher_is: "bad", source: "datasus_sim_sinasc", group: "Saúde", description: "Óbitos de menores de um ano por mil nascidos vivos, cinco anos somados, por residência (SIM e SINASC).", lens: "infant_mortality" }),
+    F("doctors", "Médicos", "int", { unit: "pessoas", source: "datasus_cnes", group: "Saúde", description: "Médicos com vínculo em estabelecimentos de saúde (CNES), contados onde trabalham." }),
+    F("doctors_per_1k", "Médicos por mil hab.", "float", { unit: "por mil habitantes", higher_is: "good", source: "datasus_cnes", group: "Saúde", description: "Médicos (CNES) ÷ população do Censo 2022 × 1.000.", lens: "doctors" }),
+    F("nurses_per_1k", "Enfermeiros por mil hab.", "float", { unit: "por mil habitantes", higher_is: "good", source: "datasus_cnes", group: "Saúde", description: "Enfermeiros (CNES) ÷ população do Censo 2022 × 1.000.", lens: "nurses" }),
+    F("beds_per_1k", "Leitos por mil hab.", "float", { unit: "por mil habitantes", higher_is: "good", source: "datasus_cnes", group: "Saúde", description: "Leitos de internação existentes (CNES) ÷ população do Censo 2022 × 1.000.", lens: "beds" }),
+    F("beds_sus_share", "Leitos do SUS", "pct", { unit: "dos leitos", source: "datasus_cnes", group: "Saúde", description: "Parcela dos leitos de internação que atende pelo SUS (CNES)." }),
+    F("prenatal7", "Pré-natal com 7+ consultas", "pct", { unit: "dos nascidos", higher_is: "good", source: "datasus_sim_sinasc", group: "Saúde", description: "Nascidos cujas mães fizeram sete ou mais consultas de pré-natal (SINASC).", lens: "prenatal" }),
+    F("teen_mothers", "Mães adolescentes", "pct", { unit: "dos nascidos", higher_is: "bad", source: "datasus_sim_sinasc", group: "Saúde", description: "Nascidos de mães com até 19 anos (SINASC).", lens: "teen_mothers" }),
+    F("cesarean", "Cesáreas", "pct", { unit: "dos nascidos", source: "datasus_sim_sinasc", group: "Saúde", description: "Nascidos por parto cesáreo (SINASC).", lens: "cesarean" }),
+    F("low_birth_weight", "Baixo peso ao nascer", "pct", { unit: "dos nascidos", higher_is: "bad", source: "datasus_sim_sinasc", group: "Saúde", description: "Nascidos com menos de 2.500 g (SINASC).", lens: "low_birth_weight" }),
+    F("icu_beds_per_100k", "Leitos de UTI por 100 mil hab.", "float", { unit: "por 100 mil habitantes", higher_is: "good", source: "datasus_cnes", group: "Saúde", description: "Leitos de UTI existentes (CNES) ÷ população do Censo 2022 × 100.000.", lens: "icu_beds" }),
+    F("homicide_rate", "Homicídios", "float", { unit: "por 100 mil hab. por ano", higher_is: "bad", source: "datasus_sim_sinasc", group: "Riscos", description: "Óbitos por agressão por 100 mil habitantes por ano, cinco anos somados, pela residência da vítima (SIM).", lens: "homicides" }),
+    F("traffic_death_rate", "Mortes no trânsito", "float", { unit: "por 100 mil hab. por ano", higher_is: "bad", source: "datasus_sim_sinasc", group: "Riscos", description: "Óbitos em acidentes de transporte por 100 mil habitantes por ano, cinco anos somados (SIM).", lens: "traffic_deaths" }),
+    F("external_death_rate", "Mortes por causas externas", "float", { unit: "por 100 mil hab. por ano", higher_is: "bad", source: "datasus_sim_sinasc", group: "Riscos", description: "Todos os óbitos por causas externas por 100 mil habitantes por ano (SIM)." }),
     F("employed", "Pessoal ocupado", "int", { unit: "pessoas, onde fica o empregador", source: "cempre", description: "Pessoal ocupado em empresas e órgãos com CNPJ, contado onde fica o empregador e não onde as pessoas moram (IBGE, CEMPRE 2024). Células sigilosas ficam de fora." }),
     ...(nation.yields || []).filter((y) => y.unit !== "usd").map((y) => F(`y_${y.key}`, `Ocupados em ${String(y.label).toLowerCase()}`, "int", { unit: "pessoal ocupado", source: "cempre", description: y.description })),
   ];
@@ -185,6 +207,7 @@ export function buildData(app) {
     unemployment: o.unemployment ?? null,
     employed: o.employed ?? null,
     idhm: o.idhm ?? null, literacy: o.literacy ?? null, higher_ed: o.higher_ed ?? null, sewer: o.sewer ?? null, water_supply: o.water_supply ?? null,
+    ...Object.fromEntries([...HEALTH_KEYS, ...VIOLENCE_KEYS].map((k) => [k, o[k] ?? null])),
     ...Object.fromEntries((nation.yields || []).filter((y) => y.unit !== "usd").map((y) => [`y_${y.key}`, o.yields?.[y.key] ?? null])),
   });
 
@@ -312,6 +335,8 @@ function groupOf(k) {
   if (["income", "median_income", "idhm"].includes(k)) return "Prosperidade";
   if (["bachelors", "higher_ed", "literacy"].includes(k)) return "Conhecimento";
   if (["sewer", "water", "water_supply"].includes(k)) return "Dia a dia";
+  if (HEALTH_KEYS.includes(k)) return "Saúde";
+  if (VIOLENCE_KEYS.includes(k)) return "Riscos";
   if (["land_km2", "forest", "forest_loss", "crop", "pasture", "developed", "biome"].includes(k)) return "Terra";
   if (["faith_tradition", "catholic", "evangelical", "no_religion"].includes(k)) return "Fé";
   if (["disasters", "droughts", "floods"].includes(k)) return "Riscos";
