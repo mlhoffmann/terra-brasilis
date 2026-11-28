@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 
-from .comum import (WEB_DATA, arred, escrever_web, ler_bruto_json, ler_csv, ler_interino, ler_web, num,
+from .comum import (DADOS, WEB_DATA, arred, escrever_web, ler_bruto_json, ler_csv, ler_interino, ler_web, num,
                     salvar_interino, sidra)
 from .core.hexgrid import HexGrid
 
@@ -78,6 +78,45 @@ def rendimentos_def(ano_emp: str, ano_pib: str, ano_va: str) -> list[dict]:
     ]
 
 
+NASCIDOS_MIN = 100  # menos nascidos que isso em cinco anos: a taxa de mortalidade infantil não é calculada
+
+CHAVES_SAUDE = ("medicos", "enfermeiros", "leitos", "leitos_sus", "nascidos_vivos", "obitos_infantis",
+                "nascidos_maes_ate_19", "nascidos_prenatal_7mais", "nascidos_prenatal_informado",
+                "nascidos_cesarea", "nascidos_parto_informado", "nascidos_baixo_peso", "nascidos_peso_informado",
+                "obitos_causas_externas", "obitos_homicidio", "obitos_transporte", "leitos_uti")
+ANOS_SIM = 5          # anos somados em SIM e SINASC (scripts/saude_datasus.py N_ANOS)
+POP_MIN_TAXA = 5000   # abaixo disso as taxas de óbito por 100 mil não são calculadas (um caso muda tudo)
+
+
+def indicadores_saude(s: dict, pop: float) -> dict:
+    """Taxas de saúde a partir das contagens somadas (as mesmas contas para município, cidade, estado e país)."""
+    def por_mil(k):
+        return round(1000 * s[k] / pop, 2) if pop > 0 and k in s else None
+    nv, inf = s.get("nascidos_vivos", 0), s.get("nascidos_prenatal_informado", 0)
+
+    def parte(num_, den):
+        return round(s[num_] / s[den], 4) if s.get(den, 0) >= NASCIDOS_MIN and num_ in s else None
+
+    def por_100mil_ano(k):
+        return round(100_000 * s[k] / (pop * ANOS_SIM), 1) if pop >= POP_MIN_TAXA and k in s else None
+    return {
+        "doctors": int(s["medicos"]) if "medicos" in s else None,
+        "doctors_per_1k": por_mil("medicos"), "nurses_per_1k": por_mil("enfermeiros"),
+        "beds_per_1k": por_mil("leitos"),
+        "beds_sus_share": round(s["leitos_sus"] / s["leitos"], 4) if s.get("leitos") else None,
+        "infant_mortality": round(1000 * s["obitos_infantis"] / nv, 1) if nv >= NASCIDOS_MIN else None,
+        "teen_mothers": round(s["nascidos_maes_ate_19"] / nv, 4) if nv >= NASCIDOS_MIN else None,
+        "prenatal7": round(s["nascidos_prenatal_7mais"] / inf, 4) if inf >= NASCIDOS_MIN else None,
+        "births": int(nv) if "nascidos_vivos" in s else None,
+        "cesarean": parte("nascidos_cesarea", "nascidos_parto_informado"),
+        "low_birth_weight": parte("nascidos_baixo_peso", "nascidos_peso_informado"),
+        "homicide_rate": por_100mil_ano("obitos_homicidio"),
+        "traffic_death_rate": por_100mil_ano("obitos_transporte"),
+        "external_death_rate": por_100mil_ano("obitos_causas_externas"),
+        "icu_beds_per_100k": round(100_000 * s["leitos_uti"] / pop, 1) if pop > 0 and "leitos_uti" in s else None,
+    }
+
+
 class Soma:
     """Acumulador de um território (cidade, UF ou país) a partir das linhas municipais."""
 
@@ -94,6 +133,8 @@ class Soma:
         self.va = defaultdict(float)
         self.va_total = 0.0
         self.pesos = defaultdict(lambda: [0.0, 0.0])  # indicador → [Σ valor·pop, Σ pop]
+        self.saude = defaultdict(float)               # contagens de dados/saude.csv (médicos, leitos, nascidos...)
+        self.pop_saude = 0.0                          # população dos municípios que têm linha de saúde
 
     def somar(self, m: dict) -> None:
         self.pop += m["pop"]
@@ -115,6 +156,10 @@ class Soma:
             if v is not None:
                 self.va[k] += v
                 self.va_total += v
+        if m.get("saude"):
+            self.pop_saude += m["pop"]
+            for k, v in m["saude"].items():
+                self.saude[k] += v
         for k, v in m["indicadores"].items():
             if v is not None and m["pop"] > 0:
                 self.pesos[k][0] += v * m["pop"]
@@ -150,6 +195,7 @@ class Soma:
             "higher_ed": self.media("superior", 4),
             "sewer": self.media("esgoto", 4),
             "water_supply": self.media("agua", 4),
+            **indicadores_saude(self.saude, self.pop_saude), "life_expectancy": self.media("esp_vida", 1),
             "gdp": pib, "gdp_year": ano_pib if pib is not None else None,
             "gdp_by_industry": por_setor,
             "gdp_undisclosed": None,
@@ -182,6 +228,7 @@ def carregar_municipios() -> tuple[list[dict], dict]:
         if r["D2C"] == "5936":
             pop2010[r["D1C"]] = num(r["V"])
     regioes = {str(m["id"]): m["regiao-imediata"] for m in ler_bruto_json("ibge_localidades_municipios.json")}
+    saude = {r["cod"]: r for r in ler_csv("saude.csv")} if (DADOS / "saude.csv").exists() else {}
 
     out = []
     for m in base:
@@ -198,7 +245,9 @@ def carregar_municipios() -> tuple[list[dict], dict]:
             "va": {k: ((num(m[c]) * 1000) if num(m[c]) is not None else None) for k, c in COL_PIB.items()},
             "empregados": emp_total.get(cod),
             "empregos": {k: emp_setor.get(cod, {}).get(k) for k in SETORES},
+            "saude": ({k: num(saude[cod][k]) for k in CHAVES_SAUDE if num(saude[cod][k]) is not None} if cod in saude else None),
             "indicadores": {
+                "esp_vida": num(saude.get(cod, {}).get("esperanca_vida_2010")),
                 "renda": num(s.get("renda_pc")), "idhm": num(h.get("idhm")),
                 "alfabetizacao": fr(s.get("alfabetizacao_15mais")), "superior": fr(s.get("superior_25mais")),
                 "esgoto": fr(s.get("esgoto_rede")), "agua": fr(s.get("agua_rede")),
@@ -206,6 +255,9 @@ def carregar_municipios() -> tuple[list[dict], dict]:
             "rgi": str(rg["id"]), "rgi_nome": rg["nome"],
         })
     anos = {"emp": ano_emp, "pib": base[0]["pib_ano"], "va": base[0]["va_ano"]}
+    if saude:
+        um = next(iter(saude.values()))
+        anos["cnes"], anos["nascimentos"] = um["competencia_cnes"], um["periodo_nascimentos"]
     return out, anos
 
 
@@ -338,6 +390,7 @@ def construir() -> None:
         "vintage": f"Censo {ANO_CENSO} · CEMPRE {anos['emp']}", "year": ANO_CENSO,
         "gdp_vintage": f"IBGE, PIB dos Municípios {anos['pib']}",
         "currency": "BRL",
+        "health_vintage": {"cnes": anos.get("cnes"), "births": anos.get("nascimentos"), "life_expectancy": 2010 if anos.get("cnes") else None},
         "nation": pais.registro(ano_pib),
         "yields": rendimentos_def(anos["emp"], anos["pib"], anos["va"]),
         "industries": SETORES,
@@ -346,6 +399,10 @@ def construir() -> None:
             "cities": "Cidade = Região Geográfica Imediata (IBGE, 2017), com o nome do seu maior município.",
             "income": "Renda domiciliar per capita média em reais por mês (Censo 2022), ponderada pela população dos municípios.",
             "gdp_by_industry": f"Composição setorial de {anos['va']} aplicada ao PIB de {anos['pib']}.",
+            "health": (f"Médicos, enfermeiros e leitos: CNES, {anos['cnes']}, contados no município do estabelecimento. Mortalidade infantil, "
+                       f"mães adolescentes e pré-natal: SIM e SINASC, {anos['nascimentos']} somados, por município de residência. "
+                       "Homicídios (agressões) e mortes no transporte: SIM, mesmos anos, por 100 mil habitantes por ano, pela residência da vítima. "
+                       "Esperança de vida: Atlas do Desenvolvimento Humano, 2010.") if anos.get("cnes") else None,
         },
     })
     salvar_interino("cidades", {"mun_cidade": {m["cod"]: m["rgi"] for m in municipios}, "anos": anos})

@@ -58,6 +58,31 @@ export function amenities(o, n) {
     .join("");
 }
 
+// Saúde (edição brasileira): a mesma lista serve município, cidade e estado. Linhas sem valor são puladas.
+// `keys` troca o nome de um campo (counties.json usa os mesmos nomes de cities.json para estes).
+export function saude(o, n) {
+  const d1 = (x) => dec(x, 1), d2 = (x) => dec(x, 2);
+  const rows = [
+    ["l-age", "❤️", "Vida esperada (2010)", "life_expectancy", (x) => `${dec(x, 1)}\u00a0anos`, true],
+    ["l-poverty", "👶", "Mortalidade infantil / mil nascidos", "infant_mortality", d1, false],
+    ["l-uninsured", "🩺", "Médicos / mil hab.", "doctors_per_1k", d2, true],
+    ["l-uninsured", "💉", "Enfermeiros / mil hab.", "nurses_per_1k", d2, true],
+    ["i-health", "🛏️", "Leitos / mil hab.", "beds_per_1k", d2, true],
+    ["pop", "🤰", "Pré-natal com 7+ consultas", "prenatal7", (x) => pct(x, 0), true],
+    ["l-age", "🍼", "Mães adolescentes", "teen_mothers", (x) => pct(x, 1), false],
+    ["i-health", "🏥", "Cesáreas", "cesarean", (x) => pct(x, 0), null],
+    ["l-poverty", "⚖️", "Baixo peso ao nascer", "low_birth_weight", (x) => pct(x, 1), false],
+    ["i-health", "🚑", "Leitos de UTI / 100 mil hab.", "icu_beds_per_100k", d1, true],
+    ["l-disasters", "🕯️", "Homicídios / 100 mil hab. por ano", "homicide_rate", d1, false],
+    ["l-commute", "🚗", "Mortes no trânsito / 100 mil por ano", "traffic_death_rate", d1, false],
+  ];
+  return rows
+    // Zero leitos de UTI é o normal de um município pequeno: a linha só aparece onde há algum.
+    .filter(([, , , key]) => o[key] != null && !(key === "icu_beds_per_100k" && o[key] === 0))
+    .map(([ic, emoji, label, key, fmt, good]) => statRow(ic, emoji, label, o[key], n?.[key], fmt, good))
+    .join("");
+}
+
 // Workforce by industry with location quotients vs. the nation ("specialisation"). limit = max rows (0 = all).
 export function industries(o, nation, limit = 0) {
   const n = nation.nation;

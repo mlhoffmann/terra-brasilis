@@ -8,11 +8,11 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from .comum import escrever_web, ler_csv, ler_interino, num, percentil, sig
-from .economia import SECAO, carregar_municipios
+from .economia import SECAO, carregar_municipios, indicadores_saude
 
 GRUPOS = [
     {"id": "people", "name": "Gente"}, {"id": "prosperity", "name": "Prosperidade"}, {"id": "knowledge", "name": "Conhecimento"},
-    {"id": "life", "name": "Dia a dia"}, {"id": "faith", "name": "Fé"}, {"id": "hazards", "name": "Riscos"}, {"id": "land", "name": "Terra"},
+    {"id": "life", "name": "Dia a dia"}, {"id": "health", "name": "Saúde"}, {"id": "faith", "name": "Fé"}, {"id": "hazards", "name": "Riscos"}, {"id": "land", "name": "Terra"},
 ]
 R = {  # rampas de cor do mapa original, por lente
     "density": ["#1b1035", "#4b2377", "#9a3b8a", "#e0645e", "#f9b24a", "#fff3a8"],
@@ -68,6 +68,38 @@ LENTES = [
      "Moradores em domicílios com esgotamento por rede geral ou pluvial (Censo 2022).", None),
     ("water", "life", "Água encanada", "l-homeownership", "🚰", "moradores em domicílios ligados à rede de água", "pct", "linear", "good", "homeownership", "censo_2022", "water", "pop",
      "Moradores em domicílios abastecidos pela rede geral de água (Censo 2022).", None),
+    ("life_expectancy", "health", "Expectativa de vida", "l-age", "❤️", "anos de vida esperados ao nascer", "years", "linear", "good", "amenities", "atlas_idhm", "life_expectancy", "pop",
+     "Esperança de vida ao nascer: quantos anos viveria, em média, quem nascesse no município, mantida a mortalidade do ano do Censo (Atlas do Desenvolvimento Humano).",
+     "O dado municipal mais recente é o de 2010. Depois disso o IBGE só publica a expectativa de vida por estado."),
+    ("infant_mortality", "health", "Mortalidade infantil", "l-poverty", "👶", "óbitos de menores de 1 ano por mil nascidos vivos", "float", "linear", "bad", "poverty", "datasus_sim_sinasc", "infant_mortality", "pop",
+     "Óbitos de menores de um ano divididos pelos nascidos vivos, no período, pelo município de residência (SIM e SINASC, Ministério da Saúde). Os cinco anos são somados para a taxa não oscilar em municípios pequenos.",
+     "Sem taxa onde nasceram menos de 100 crianças em cinco anos. Onde parte dos óbitos não é registrada, a taxa fica abaixo da real."),
+    ("doctors", "health", "Médicos", "l-uninsured", "🩺", "médicos por mil habitantes", "float", "log", "good", "bachelors", "datasus_cnes", "doctors_per_1k", "pop",
+     "Médicos com vínculo em algum estabelecimento de saúde do município, por mil habitantes (CNES, Ministério da Saúde; população do Censo 2022).",
+     "Conta onde o médico trabalha, não onde mora: quem atende em dois municípios entra nos dois, e as cidades-polo concentram os médicos da região."),
+    ("nurses", "health", "Enfermeiros", "l-uninsured", "💉", "enfermeiros por mil habitantes", "float", "linear", "good", "broadband", "datasus_cnes", "nurses_per_1k", "pop",
+     "Enfermeiros com vínculo em algum estabelecimento de saúde do município, por mil habitantes (CNES; população do Censo 2022).", None),
+    ("beds", "health", "Leitos hospitalares", "i-health", "🛏️", "leitos de internação por mil habitantes", "float", "linear", "good", "home", "datasus_cnes", "beds_per_1k", "pop",
+     "Leitos de internação existentes, do SUS e particulares, por mil habitantes (CNES; população do Censo 2022).",
+     "Mais da metade dos municípios não tem hospital: os leitos ficam na cidade-polo da região."),
+    ("prenatal", "health", "Pré-natal", "l-people", "🤰", "nascidos cujas mães fizeram 7 ou mais consultas de pré-natal", "pct", "linear", "good", "homeownership", "datasus_sim_sinasc", "prenatal7", "pop",
+     "Nascidos vivos cujas mães fizeram sete ou mais consultas de pré-natal, entre os nascimentos com essa informação (SINASC, pelo município de residência da mãe).", None),
+    ("teen_mothers", "health", "Mães adolescentes", "l-age", "🍼", "nascidos de mães com até 19 anos", "pct", "linear", "bad", "commute", "datasus_sim_sinasc", "teen_mothers", "pop",
+     "Nascidos vivos de mães com até 19 anos, como parcela de todos os nascidos (SINASC, pelo município de residência da mãe).", None),
+    ("cesarean", "health", "Cesáreas", "i-health", "🏥", "nascidos por parto cesáreo", "pct", "linear", "neutral", "foreign", "datasus_sim_sinasc", "cesarean", "pop",
+     "Nascidos vivos por parto cesáreo, entre os nascimentos com o tipo de parto informado (SINASC, pelo município de residência da mãe).",
+     "A OMS considera que acima de 10% a 15% dos partos a cesárea deixa de reduzir mortes de mães e bebês."),
+    ("low_birth_weight", "health", "Baixo peso ao nascer", "l-poverty", "⚖️", "nascidos com menos de 2.500 g", "pct", "linear", "bad", "uninsured", "datasus_sim_sinasc", "low_birth_weight", "pop",
+     "Nascidos vivos com menos de 2.500 gramas, entre os nascimentos com o peso informado (SINASC, pelo município de residência da mãe).", None),
+    ("icu_beds", "health", "Leitos de UTI", "i-health", "🚑", "leitos de UTI por 100 mil habitantes", "float", "linear", "good", "density", "datasus_cnes", "icu_beds_per_100k", "pop",
+     "Leitos de UTI existentes (adulto, pediátrica, neonatal, coronariana e de queimados), do SUS e particulares, por 100 mil habitantes (CNES; população do Censo 2022).",
+     "A maioria dos municípios não tem UTI: os leitos ficam na cidade-polo e atendem a região inteira."),
+    ("homicides", "hazards", "Homicídios", "l-disasters", "🕯️", "mortes por agressão por 100 mil habitantes por ano", "float", "linear", "bad", "poverty", "datasus_sim_sinasc", "homicide_rate", "pop",
+     "Óbitos por agressão (CID-10 X85 a Y09) no período, por 100 mil habitantes por ano, pelo município de residência da vítima (SIM, Ministério da Saúde).",
+     "Sem taxa em municípios com menos de 5 mil habitantes. Mortes por intervenção policial e as de intenção indeterminada não entram nesta conta."),
+    ("traffic_deaths", "hazards", "Mortes no trânsito", "l-commute", "🚗", "mortes em acidentes de transporte por 100 mil habitantes por ano", "float", "linear", "bad", "commute", "datasus_sim_sinasc", "traffic_death_rate", "pop",
+     "Óbitos em acidentes de transporte (CID-10 V01 a V99) no período, por 100 mil habitantes por ano, pelo município de residência da vítima (SIM).",
+     "Sem taxa em municípios com menos de 5 mil habitantes."),
     ("forest", "land", "Floresta", "l-forest", "🌲", "parcela da terra", "pct", "linear", "neutral", "forest", "mapbiomas", "forest", "area",
      "Formação florestal nativa mais floresta plantada, como parcela da terra do município (MapBiomas Coleção 11).", None),
     ("forest_loss", "land", "Floresta perdida", "l-poverty", "🪓", "parcela da floresta de 1985 que não existe mais", "pct", "linear", "bad", "poverty", "mapbiomas", "forest_loss", "area",
@@ -101,6 +133,22 @@ CAMPOS = [
     ("literacy", "Alfabetização", "pct", "pessoas de 15+", "good", "censo_2022", "Taxa de alfabetização de 15 anos ou mais (Censo 2022)."),
     ("sewer", "Esgoto por rede", "pct", "moradores", "good", "censo_2022", "Moradores em domicílios ligados à rede de esgoto (Censo 2022)."),
     ("water", "Água por rede", "pct", "moradores", "good", "censo_2022", "Moradores em domicílios ligados à rede geral de água (Censo 2022)."),
+    ("life_expectancy", "Expectativa de vida", "years", "anos", "good", "atlas_idhm", "Esperança de vida ao nascer em 2010 (Atlas do Desenvolvimento Humano)."),
+    ("infant_mortality", "Mortalidade infantil", "float", "óbitos por mil nascidos vivos", "bad", "datasus_sim_sinasc", "Óbitos de menores de um ano por mil nascidos vivos, cinco anos somados (SIM e SINASC). Vazio com menos de 100 nascidos."),
+    ("doctors", "Médicos", "int", "pessoas", "neutral", "datasus_cnes", "Médicos com vínculo em estabelecimentos de saúde do município (CNES)."),
+    ("doctors_per_1k", "Médicos por mil hab.", "float", "por mil habitantes", "good", "datasus_cnes", "Médicos ÷ população do Censo 2022 × 1.000."),
+    ("nurses_per_1k", "Enfermeiros por mil hab.", "float", "por mil habitantes", "good", "datasus_cnes", "Enfermeiros ÷ população do Censo 2022 × 1.000."),
+    ("beds_per_1k", "Leitos por mil hab.", "float", "por mil habitantes", "good", "datasus_cnes", "Leitos de internação existentes ÷ população do Censo 2022 × 1.000."),
+    ("beds_sus_share", "Leitos do SUS", "pct", "dos leitos", "neutral", "datasus_cnes", "Parcela dos leitos de internação que atende pelo SUS."),
+    ("prenatal7", "Pré-natal com 7+ consultas", "pct", "dos nascidos", "good", "datasus_sim_sinasc", "Nascidos cujas mães fizeram sete ou mais consultas de pré-natal (SINASC)."),
+    ("teen_mothers", "Mães adolescentes", "pct", "dos nascidos", "bad", "datasus_sim_sinasc", "Nascidos de mães com até 19 anos (SINASC)."),
+    ("cesarean", "Cesáreas", "pct", "dos nascidos", "neutral", "datasus_sim_sinasc", "Nascidos por parto cesáreo (SINASC)."),
+    ("low_birth_weight", "Baixo peso ao nascer", "pct", "dos nascidos", "bad", "datasus_sim_sinasc", "Nascidos com menos de 2.500 g (SINASC)."),
+    ("icu_beds_per_100k", "Leitos de UTI por 100 mil hab.", "float", "por 100 mil habitantes", "good", "datasus_cnes", "Leitos de UTI existentes ÷ população do Censo 2022 × 100.000 (CNES)."),
+    ("homicide_rate", "Homicídios", "float", "por 100 mil hab. por ano", "bad", "datasus_sim_sinasc", "Óbitos por agressão por 100 mil habitantes por ano, cinco anos, por residência (SIM). Vazio abaixo de 5 mil habitantes."),
+    ("traffic_death_rate", "Mortes no trânsito", "float", "por 100 mil hab. por ano", "bad", "datasus_sim_sinasc", "Óbitos em acidentes de transporte por 100 mil habitantes por ano, cinco anos, por residência (SIM). Vazio abaixo de 5 mil habitantes."),
+    ("external_death_rate", "Mortes por causas externas", "float", "por 100 mil hab. por ano", "bad", "datasus_sim_sinasc", "Todos os óbitos por causas externas (violência e acidentes) por 100 mil habitantes por ano (SIM)."),
+    ("births", "Nascidos vivos", "int", "em cinco anos", "neutral", "datasus_sim_sinasc", "Nascidos vivos no período, por município de residência da mãe (SINASC)."),
     ("jobs", "Pessoal ocupado", "int", "pessoas", "neutral", "cempre", "Pessoal ocupado em empresas e órgãos com CNPJ (CEMPRE)."),
     ("forest", "Floresta", "pct", "parcela da terra", "neutral", "mapbiomas", "Floresta nativa e plantada (MapBiomas)."),
     ("forest_loss", "Floresta perdida", "pct", "da floresta de 1985", "bad", "mapbiomas", "Parcela da floresta de 1985 que não existe mais (MapBiomas)."),
@@ -166,6 +214,8 @@ def metricas_municipais() -> tuple[list[dict], dict]:
             "mining_cfem": round(cfem[cod]) if cfem.get(cod) else None,
             "top_crop": agro_top.get(cod, (0, None))[1], "agro_value": round(agro_total[cod]) if cod in agro_total else None,
         }
+        v.update(indicadores_saude(m["saude"], m["pop"]) if m.get("saude") else {})
+        v["life_expectancy"] = m["indicadores"].get("esp_vida")
         partes = [(t["id"], num(s.get(t["col"]))) for t in TRADICOES]
         partes = [(i, x) for i, x in partes if x is not None]
         if partes:
@@ -228,7 +278,7 @@ def construir() -> None:
         presentes = [v for v in vals if v is not None]
         lo, hi = percentil(presentes, 0.02), percentil(presentes, 0.98)
         if escala == "log":
-            piso = {"density": 0.1, "gdp_pc": 1000}.get(lid, 0.0005)
+            piso = {"density": 0.1, "gdp_pc": 1000, "doctors": 0.1}.get(lid, 0.0005)
             lo = max(lo, piso)
         elif fmt == "pct" and lo < 0.02:
             lo = 0
@@ -240,6 +290,8 @@ def construir() -> None:
                  "values": vals}
         if nota:
             lente["note"] = nota
+        if "no período" in desc and lid != "disasters" and anos.get("nascimentos"):
+            lente["description"] = desc.replace("no período", f"em {anos['nascimentos']}")
         if lid == "disasters":
             lente["description"] = desc.replace("no período", f"em {anos['desastres']}")
             lente["unit"] = f"reconhecimentos federais, {anos['desastres']}"

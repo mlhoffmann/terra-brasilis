@@ -49,6 +49,7 @@ uv venv .venv && uv pip install --python .venv/bin/python shapely numpy pandas r
 .venv/bin/python scripts/social_sidra.py     # Censo 2022 e CEMPRE (e social_desastres.py, social_idhm.py)
 .venv/bin/python scripts/mapbiomas_cobertura.py
 .venv/bin/python scripts/pontos_usinas.py    # e os outros pontos_*.py: Unesco, áreas protegidas, aeroportos...
+python3 scripts/saude_datasus.py             # saúde: TabNet/DATASUS e Ipeadata (só biblioteca padrão)
 ```
 
 ## Como o Brasil entra no mapa do usaciv
@@ -72,6 +73,7 @@ arquivos continuam em inglês para o aplicativo não mudar. O que troca é o que
 | Aeroportos (FAA) | Aeroportos com 10 mil passageiros ou mais | ANAC |
 | Maravilhas: parques, universidades R1, marcos | Unidades de conservação mais visitadas, universidades com mais programas nota 7 da CAPES, Patrimônio Mundial | ICMBio, CAPES, Unesco |
 | Distritos: QCEW | Quociente locacional por seção da CNAE | IBGE, CEMPRE |
+| Sem equivalente | Saúde e segurança: expectativa de vida, mortalidade infantil, médicos, enfermeiros, leitos e UTI, pré-natal, mães adolescentes, cesáreas, baixo peso ao nascer, homicídios, mortes no trânsito | DATASUS (CNES, SIM, SINASC); Atlas do Desenvolvimento Humano |
 | Lentes de fé, desastres | Maior religião (Censo 2022), reconhecimentos federais de desastre | IBGE; Atlas Digital de Desastres |
 
 ## O que o original tem e esta versão não
@@ -91,7 +93,9 @@ arquivos continuam em inglês para o aplicativo não mudar. O que troca é o que
   fica muito subestimada, então a Comida do mapa é pequena perto do peso real do campo.
 - O PIB é de 2023, mas a divisão por setor aplica a composição de 2021, o último ano que o IBGE abriu por
   município.
-- O IDHM municipal mais recente é o de 2010.
+- O IDHM e a expectativa de vida municipais mais recentes são os de 2010.
+- Médicos, enfermeiros e leitos contam onde fica o estabelecimento de saúde: as cidades-polo concentram os da região, e quem atende em dois municípios entra nos dois.
+- A mortalidade infantil soma cinco anos (2020–2024) e não é calculada onde nasceram menos de 100 crianças no período. Homicídios e mortes no trânsito são por residência da vítima e não têm taxa abaixo de 5 mil habitantes.
 - Minérios aparecem na sede do município que recolhe a CFEM, não na mina. O garimpo ilegal não aparece.
 - Rodovias e ferrovias vêm do Natural Earth: são desenho de mapa, sem nome (BR-116...) e com trechos antigos.
 - Ilhas oceânicas (Fernando de Noronha, Trindade) ficam fora do quadro; a população delas entra nos totais.

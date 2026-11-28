@@ -73,11 +73,17 @@ FONTES = [
     ("unesco", "Lista do Patrimônio Mundial", "Unesco (posições pelo Wikidata)", "https://whc.unesco.org/en/statesparties/br", "Lista pública; coordenadas CC0 (Wikidata)",
      "Os sítios brasileiros inscritos na Lista do Patrimônio Mundial, com ano de inscrição e critérios.", ["Maravilhas: Patrimônio Mundial"], "2026",
      ["pontos/patrimonio_unesco.csv"]),
+    ("datasus_cnes", "Cadastro Nacional de Estabelecimentos de Saúde (CNES)", "Ministério da Saúde / DATASUS", "https://datasus.saude.gov.br/informacoes-de-saude-tabnet/", GOV,
+     "Médicos e enfermeiros com vínculo em estabelecimentos de saúde e leitos de internação, por município do estabelecimento, pelo TabNet. Um profissional que atende em dois municípios é contado nos dois.",
+     ["Lentes de médicos, enfermeiros, leitos e leitos de UTI", "Painéis de saúde"], "Competência de outubro de 2026", ["saude.csv"]),
+    ("datasus_sim_sinasc", "Sistema de Informações sobre Mortalidade (SIM) e sobre Nascidos Vivos (SINASC)", "Ministério da Saúde / DATASUS", "https://datasus.saude.gov.br/informacoes-de-saude-tabnet/", GOV,
+     "Óbitos de menores de um ano, óbitos por causas externas (agressões, acidentes de transporte) e nascidos vivos por município de residência, com idade da mãe, consultas de pré-natal, tipo de parto e peso ao nascer, pelo TabNet. Cinco anos fechados são somados.",
+     ["Lentes de mortalidade infantil, pré-natal, mães adolescentes, cesáreas e baixo peso", "Lentes de homicídios e mortes no trânsito", "Painéis de saúde"], "2020–2024", ["saude.csv"]),
     ("atlas_desastres", "Atlas Digital de Desastres no Brasil", "Ministério da Integração e do Desenvolvimento Regional", "https://atlasdigital.mdr.gov.br/", GOV,
      "Reconhecimentos federais de situação de emergência e estado de calamidade pública por município e tipo de desastre.",
      ["Lente de desastres", "Colunas de desastres na tabela de municípios"], "2016–2025", ["desastres.csv"]),
     ("atlas_idhm", "Atlas do Desenvolvimento Humano no Brasil", "PNUD, Ipea e Fundação João Pinheiro", "http://www.atlasbrasil.org.br/", "Uso livre com citação da fonte",
-     "Índice de Desenvolvimento Humano Municipal e seus três componentes. O mais recente por município é o de 2010.", ["Lente de IDHM", "Painéis"], "2010", ["idhm.csv"]),
+     "Índice de Desenvolvimento Humano Municipal e seus três componentes, e a esperança de vida ao nascer. O mais recente por município é o de 2010.", ["Lente de IDHM", "Lente de expectativa de vida", "Painéis"], "2010", ["idhm.csv", "saude.csv"]),
 ]
 
 

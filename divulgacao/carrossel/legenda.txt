@@ -1,0 +1,18 @@
+O Brasil virou um mapa de jogo de estratégia. E cada hexágono é dado público de verdade.
+
+São 5.571 municípios para explorar: população, renda, floresta, saneamento, minério, energia. Tudo de fontes oficiais (IBGE, MapBiomas, ANEEL, ANM, ANP).
+
+Dois exemplos que o mapa mostra na hora:
+
+📍 São Francisco de Paula (RS): 21,9 mil habitantes, 39% do território ainda é floresta e a batata é o principal produto do campo.
+
+📍 Canaã dos Carajás (PA): a população quase triplicou desde 2010 e o PIB por habitante é 4 vezes o do Brasil. A renda de quem mora lá fica abaixo da média nacional. O PIB conta onde a riqueza é produzida, não onde ela fica.
+
+Onde entra a inteligência artificial: o mapa original é dos Estados Unidos, criado pelo Andrej Karpathy. Usei o Claude como programador para trazer o Brasil: converter os dados, traduzir a interface e checar as somas. A IA não inventou nenhum número. Ela encurtou o caminho até eles.
+
+Procure a sua cidade (link na bio):
+mlhoffmann.github.io/terra-brasilis
+
+Código original: usaciv, de Andrej Karpathy. Coleta de dados: projeto Terra Brasilis, do Let's Data.
+
+#dadospublicos #inteligenciaartificial #IBGE #mapas #dataviz #cienciadedados #brasil #municipios #geografia #IA

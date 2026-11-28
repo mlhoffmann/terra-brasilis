@@ -3,7 +3,7 @@
 import { css } from "../color.js";
 import { esc, int, pct, dec, money, dollars } from "../format.js";
 import { icon } from "./icon.js";
-import { statRow, growthSpan, showPanel } from "./infoPanel.js";
+import { statRow, growthSpan, showPanel, saude } from "./infoPanel.js";
 
 const RELIGIAO = { catholic: "Católica", evangelical: "Evangélica", none: "Sem religião", spiritist: "Espírita", afro: "Umbanda e candomblé" };
 
@@ -78,10 +78,11 @@ export function openCountyPanel(m, ctx) {
     headExtra: cabecalho,
     sections: [
       vida && { title: "Renda e condições de vida", html: vida },
+      saude(m, n) && { title: "Saúde e segurança", html: saude(m, n) },
       gente && { title: "Gente", html: gente },
       terra && { title: "Terra, campo e riscos", html: terra },
     ],
-    foot: `Fonte: ${esc(nation.vintage)}${nation.gdp_vintage ? `; PIB: ${esc(nation.gdp_vintage)}` : ""}; MapBiomas; Atlas de Desastres (2016–2025); IDHM de 2010.
+    foot: `Fonte: ${esc(nation.vintage)}${nation.gdp_vintage ? `; PIB: ${esc(nation.gdp_vintage)}` : ""}; Saúde: DATASUS (CNES, SIM e SINASC); MapBiomas; Atlas de Desastres (2016–2025); IDHM e expectativa de vida de 2010.
       Rendimentos e distritos existem só para a cidade (a região imediata) e para o estado.${
         semHex ? " Este município é menor que um hexágono: o destaque no mapa é o hexágono mais próximo da sede." : ""}`,
     onClose: ctx.onClose,

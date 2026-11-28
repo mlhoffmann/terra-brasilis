@@ -1,7 +1,7 @@
 import { css } from "../color.js";
 import { esc, popShort } from "../format.js";
 import { isCapital } from "../world.js";
-import { yieldGrid, amenities, industries, gdpRow, popLine, growthSpan, showPanel, hidePanel } from "./infoPanel.js";
+import { yieldGrid, amenities, saude, industries, gdpRow, popLine, growthSpan, showPanel, hidePanel } from "./infoPanel.js";
 
 /**
  * ctx: {w, nation, onClose, onPedia, onState(stateIndex)}
@@ -42,6 +42,7 @@ export function openCityPanel(city, ctx) {
     sections: [
       { title: "Rendimentos", html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
       { title: "Renda e condições de vida", html: amenities(city, n) + gdpRow(city) },
+      saude(city, n) && { title: "Saúde e segurança", html: saude(city, n) },
       { title: "Distritos · onde as pessoas trabalham", html: industries(city, nation) },
       listaMun && { title: `Municípios da região (${membros.length})`, html: listaMun },
     ],
