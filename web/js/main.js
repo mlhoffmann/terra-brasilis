@@ -25,7 +25,9 @@ const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
 async function loadJSON(name, optional = false) {
   try {
-    const r = await fetch(`data/${name}.json`);
+    // "no-cache" revalida com o servidor (304 quando nada mudou): sem isso o navegador mistura o código novo com
+    // dados antigos em cache depois de uma publicação, e seções inteiras somem.
+    const r = await fetch(`data/${name}.json`, { cache: "no-cache" });
     if (!r.ok) throw new Error(`data/${name}.json: HTTP ${r.status}`);
     return await r.json();
   } catch (err) {
